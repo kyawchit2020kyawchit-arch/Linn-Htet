@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SwiftExpress - Delivery & Logistics App</title>
+<style>
+  :root {
+    --primary: #FF5722;
+    --primary-dark: #E64A19;
+    --secondary: #1E293B;
+    --bg: #F1F5F9;
+    --card: #FFFFFF;
+    --text: #0F172A;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --success: #10B981;
+    --warning: #F59E0B;
+    --info: #3B82F6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: #CBD5E1; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .app-shell {
+    width: 100%; max-width: 440px; height: 100vh; max-height: 880px;
+    background: var(--bg); display: flex; flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.2); overflow: hidden; position: relative;
+  }
+  @media (min-width: 480px) { .app-shell { border-radius: 28px; height: 92vh; border: 6px solid #0F172A; } }
+  
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--secondary), #0F172A);
+    color: white; padding: 18px 20px 22px; border-bottom-left-radius: 22px; border-bottom-right-radius: 22px;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .brand { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .brand span { color: var(--primary); }
+  .role-badge { background: rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  
+  .search-box { display: flex; gap: 8px; }
+  .search-box input {
+    flex: 1; padding: 10px 14px; border-radius: 12px; border: none; outline: none;
+    font-size: 13px; background: rgba(255,255,255,0.95); color: var(--text);
+  }
+  .search-box button {
+    background: var(--primary); color: white; border: none; padding: 0 16px;
+    border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+
+  /* Content */
+  .content { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 85px; }
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Stats Grid */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .stat-card {
+    background: var(--card); padding: 14px; border-radius: 16px; border: 1px solid var(--border);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 22px; font-weight: 800; color: var(--text); margin-top: 4px; }
+  .stat-sub { font-size: 11px; color: var(--success); margin-top: 2px; font-weight: 600; }
+
+  /* Quick Action Banner */
+  .cta-banner {
+    background: linear-gradient(135deg, var(--primary), #FF7043); color: white;
+    padding: 16px; border-radius: 18px; display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 18px; cursor: pointer;
+    box-shadow: 0 8px 20px rgba(255,87,34,0.25);
+  }
+  .cta-banner h3 { font-size: 15px; margin-bottom: 3px; }
+  .cta-banner p { font-size: 12px; opacity: 0.9; }
+  .cta-icon { background: rgba(255,255,255,0.2); width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; }
+
+  /* Order Cards */
+  .sec-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .order-card {
+    background: var(--card); border-radius: 16px; padding: 15px; margin-bottom: 12px;
+    border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  }
+  .oc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .track-id { font-weight: 800; font-size: 13px; color: var(--secondary); background: #E2E8F0; padding: 3px 8px; border-radius: 6px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+  .b-pending { background: #FEF3C7; color: #B45309; }
+  .b-transit { background: #DBEAFE; color: #1D4ED8; }
+  .b-delivered { background: #D1FAE5; color: #047857; }
+
+  .route { border-left: 2px dashed #CBD5E1; margin-left: 6px; padding-left: 14px; margin-bottom: 12px; }
+  .route-pt { position: relative; margin-bottom: 8px; }
+  .route-pt:last-child { margin-bottom: 0; }
+  .route-pt::before {
+    content: ""; position: absolute; left: -19px; top: 4px; width: 8px; height: 8px;
+    border-radius: 50%; background: var(--primary);
+  }
+  .route-pt.dest::before { background: var(--success); }
+  .pt-label { font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .pt-text { font-size: 13px; font-weight: 600; color: var(--text); }
+
+  .oc-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding-top: 10px; border-top: 1px solid var(--border); align-items: center; }
+  .btn-sm {
+    background: var(--secondary); color: white; border: none; padding: 6px 12px;
+    border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .btn-sm.orange { background: var(--primary); }
+
+  /* Form */
+  .form-card { background: var(--card); padding: 16px; border-radius: 18px; border: 1px solid var(--border); }
+  .fg { margin-bottom: 12px; }
+  .fg label { display: block; font-size: 12px; font-weight: 700; color: var(--secondary); margin-bottom: 5px; }
+  .fg input, .fg select {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+    font-size: 13px; outline: none; background: #F8FAFC;
+  }
+  .fg input:focus { border-color: var(--primary); background: white; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .price-preview {
+    background: #FFF7ED; border: 1px solid #FFEDD5; padding: 12px; border-radius: 12px;
+    display: flex; justify-content: space-between; align-items: center; margin: 14px 0;
+  }
+  .btn-full {
+    width: 100%; padding: 13px; background: var(--primary); color: white; border: none;
+    border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Rider Card */
+  .rider-card {
+    background: var(--card); padding: 14px; border-radius: 16px; border: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+  }
+  .rider-info h4 { font-size: 14px; color: var(--text); }
+  .rider-info p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 68px;
+    background: var(--card); border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; align-items: center; padding-bottom: 4px;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer; border: none; background: none;
+  }
+  .nav-item.active { color: var(--primary); }
+  .nav-icon { font-size: 19px; }
+
+  /* Modal */
+  .modal {
+    display: none; position: absolute; inset: 0; background: rgba(15,23,42,0.6);
+    justify-content: center; align-items: flex-end; z-index: 50;
+  }
+  .modal.open { display: flex; }
+  .modal-box {
+    background: white; width: 100%; border-top-left-radius: 24px; border-top-right-radius: 24px;
+    padding: 20px; max-height: 80%; overflow-y: auto;
+  }
+  .step-item { display: flex; gap: 12px; margin-bottom: 14px; align-items: flex-start; }
+  .step-dot { width: 14px; height: 14px; border-radius: 50%; background: #CBD5E1; margin-top: 3px; flex-shrink: 0; }
+  .step-dot.done { background: var(--success); }
+</style>
+
+<link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjogIlN3aWZ0RXhwcmVzcyBEZWxpdmVyeSBBcHAiLCAic2hvcnRfbmFtZSI6ICJTd2lmdEV4cHJlc3MiLCAic3RhcnRfdXJsIjogIi4iLCAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwgImJhY2tncm91bmRfY29sb3IiOiAiI0YxRjVGOSIsICJ0aGVtZV9jb2xvciI6ICIjMEYxNzJBIiwgImljb25zIjogW3sic3JjIjogImRhdGE6aW1hZ2Uvc3ZnK3htbDtiYXNlNjQsUEhOMlp5QjRiV3h1Y3owaWFIUjBjRG92TDNkM2R5NTNNeTV2Y21jdk1qQXdNQzl6ZG1jaUlIWnBaWGRDYjNnOUlqQWdNQ0F4T1RJZ01Ua3lJajRLSUNBOGNtVmpkQ0IzYVdSMGFEMGlNVGt5SWlCb1pXbG5hSFE5SWpFNU1pSWdjbmc5SWpReUlpQm1hV3hzUFNJak1FWXhOekpCSWk4K0NpQWdQR05wY21Oc1pTQmplRDBpT1RZaUlHTjVQU0k1TmlJZ2NqMGlOalFpSUdacGJHdzlJaU5HUmpVM01qSWlJRzl3WVdOcGRIazlJakF1TVRnaUx6NEtJQ0E4Y0dGMGFDQmtQU0pOTkRBZ056Wm9OelIyTkRaSU5EQjZJaUJtYVd4c1BTSWpSa1kxTnpJeUlpQnllRDBpTmlJdlBnb2dJRHh3WVhSb0lHUTlJazB4TVRRZ09UQm9NalJzTVRRZ01UWjJNVFpvTFRNNGVpSWdabWxzYkQwaUkwWkdOekEwTXlJdlBnb2dJRHhqYVhKamJHVWdZM2c5SWpZMElpQmplVDBpTVRJNElpQnlQU0l4TWlJZ1ptbHNiRDBpSTBaR1JrWkdSaUl2UGdvZ0lEeGphWEpqYkdVZ1kzZzlJakV6TWlJZ1kzazlJakV5T0NJZ2NqMGlNVElpSUdacGJHdzlJaU5HUmtaR1JrWWlMejRLUEM5emRtYysiLCAic2l6ZXMiOiAiMTkyeDE5MiIsICJ0eXBlIjogImltYWdlL3N2Zyt4bWwiLCAicHVycG9zZSI6ICJhbnkgbWFza2FibGUifV19">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj4KICA8cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjQyIiBmaWxsPSIjMEYxNzJBIi8+CiAgPGNpcmNsZSBjeD0iOTYiIGN5PSI5NiIgcj0iNjQiIGZpbGw9IiNGRjU3MjIiIG9wYWNpdHk9IjAuMTgiLz4KICA8cGF0aCBkPSJNNDAgNzZoNzR2NDZINDB6IiBmaWxsPSIjRkY1NzIyIiByeD0iNiIvPgogIDxwYXRoIGQ9Ik0xMTQgOTBoMjRsMTQgMTZ2MTZoLTM4eiIgZmlsbD0iI0ZGNzA0MyIvPgogIDxjaXJjbGUgY3g9IjY0IiBjeT0iMTI4IiByPSIxMiIgZmlsbD0iI0ZGRkZGRiIvPgogIDxjaXJjbGUgY3g9IjEzMiIgY3k9IjEyOCIgcj0iMTIiIGZpbGw9IiNGRkZGRkYiLz4KPC9zdmc+">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj4KICA8cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjQyIiBmaWxsPSIjMEYxNzJBIi8+CiAgPGNpcmNsZSBjeD0iOTYiIGN5PSI5NiIgcj0iNjQiIGZpbGw9IiNGRjU3MjIiIG9wYWNpdHk9IjAuMTgiLz4KICA8cGF0aCBkPSJNNDAgNzZoNzR2NDZINDB6IiBmaWxsPSIjRkY1NzIyIiByeD0iNiIvPgogIDxwYXRoIGQ9Ik0xMTQgOTBoMjRsMTQgMTZ2MTZoLTM4eiIgZmlsbD0iI0ZGNzA0MyIvPgogIDxjaXJjbGUgY3g9IjY0IiBjeT0iMTI4IiByPSIxMiIgZmlsbD0iI0ZGRkZGRiIvPgogIDxjaXJjbGUgY3g9IjEzMiIgY3k9IjEyOCIgcj0iMTIiIGZpbGw9IiNGRkZGRkYiLz4KPC9zdmc+">
+<meta name="theme-color" content="#0F172A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SwiftExpress">
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div class="brand">🚚 Swift<span>Express</span></div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <div class="role-badge" id="installBtn" onclick="installApp()" style="background:var(--primary);color:#fff;">⬇ Install App</div>
+        <div class="role-badge" onclick="exportData()">💾 CSV</div>
+      </div>
+    </div>
+    <div class="search-box">
+      <input type="text" id="trackInput" placeholder="Tracking ID (ဥပမာ- SE-1001) ရိုက်ထည့်ပါ...">
+      <button onclick="quickTrack()">ရှာမည်</button>
+    </div>
+  </div>
+
+  <!-- Main Scrollable Content -->
+  <div class="content">
+    
+    <!-- 1. Home / Dashboard -->
+    <div id="sec-home" class="section active">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">စုစုပေါင်း အော်ဒါ</div>
+          <div class="stat-val" id="st-total">0</div>
+          <div class="stat-sub">ယနေ့ လက်ခံရရှိမှု</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">ပို့ဆောင်ဆဲ (In Transit)</div>
+          <div class="stat-val" id="st-transit" style="color:var(--info)">0</div>
+          <div class="stat-sub">လမ်းခရီးတွင် ရှိနေသည်</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">ပို့ဆောင်ပြီးစီးမှု</div>
+          <div class="stat-val" id="st-done" style="color:var(--success)">0</div>
+          <div class="stat-sub">အောင်မြင်စွာ ပို့ပြီး</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">စုစုပေါင်း ဝင်ငွေ</div>
+          <div class="stat-val" id="st-rev" style="font-size:18px;">0 Ks</div>
+          <div class="stat-sub">ပို့ဆောင်ခ ရငွေ</div>
+        </div>
+      </div>
+
+      <div class="cta-banner" onclick="switchTab('create')">
+        <div>
+          <h3>+ ပစ္စည်းပို့ရန် အော်ဒါအသစ်တင်မည်</h3>
+          <p>အမြန်နှုန်းမြင့် အိမ်တိုင်ရာရောက် ပို့ဆောင်ရေး</p>
+        </div>
+        <div class="cta-icon">📦</div>
+      </div>
+
+      <div class="sec-title">
+        <span>လတ်တလော အော်ဒါများ</span>
+        <span style="font-size:12px; color:var(--primary); cursor:pointer;" onclick="switchTab('orders')">အားလုံးကြည့်ရန် ➔</span>
+      </div>
+      <div id="recent-list"></div>
+    </div>
+
+    <!-- 2. All Orders -->
+    <div id="sec-orders" class="section">
+      <div class="sec-title">
+        <span>အော်ဒါစာရင်း အားလုံး</span>
+        <select id="filterStatus" onchange="renderAll()" style="padding:5px 8px; border-radius:8px; border:1px solid var(--border); font-size:12px;">
+          <option value="ALL">အားလုံး</option>
+          <option value="Pending">စောင့်ဆိုင်းဆဲ</option>
+          <option value="In Transit">ပို့ဆောင်ဆဲ</option>
+          <option value="Delivered">ပို့ပြီး</option>
+        </select>
+      </div>
+      <div id="all-orders-list"></div>
+    </div>
+
+    <!-- 3. Create Order -->
+    <div id="sec-create" class="section">
+      <div class="sec-title"><span>အော်ဒါအသစ် ထည့်သွင်းရန်</span></div>
+      <div class="form-card">
+        <div class="fg">
+          <label>ပေးပို့သူ အမည်နှင့် ဖုန်း</label>
+          <input type="text" id="f-sender" placeholder="ဥပမာ- ဦးကျော်ကျော် (09-79xxxxxxx)">
+        </div>
+        <div class="fg">
+          <label>လက်ခံသူ အမည်နှင့် ဖုန်း</label>
+          <input type="text" id="f-receiver" placeholder="ဥပမာ- ဒေါ်မေသူ (09-42xxxxxxx)">
+        </div>
+        <div class="row-2">
+          <div class="fg">
+            <label>ပစ္စည်းယူမည့်မြို့နယ်</label>
+            <input type="text" id="f-from" placeholder="ဥပမာ- လှိုင်သာယာ">
+          </div>
+          <div class="fg">
+            <label>ပို့ဆောင်မည့်မြို့နယ်</label>
+            <input type="text" id="f-to" placeholder="ဥပမာ- စမ်းချောင်း">
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="fg">
+            <label>ပစ္စည်းအမျိုးအစား</label>
+            <select id="f-type">
+              <option value="Parcel / Box">ပါဆယ်ဗူး (Parcel)</option>
+              <option value="Documents">စာရွက်စာတမ်း (Docs)</option>
+              <option value="Food / Fragile">အစားအသောက် / ကွဲလွယ်ပစ္စည်း</option>
+              <option value="Electronics">လျှပ်စစ်ပစ္စည်း</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>အလေးချိန် (kg)</label>
+            <input type="number" id="f-weight" value="1" min="0.5" step="0.5" oninput="calcFee()">
+          </div>
+        </div>
+        <div class="fg">
+          <label>ပို့ဆောင်မည့် Rider ရွေးချယ်ပါ</label>
+          <select id="f-rider"></select>
+        </div>
+
+        <div class="price-preview">
+          <span style="font-size:13px; font-weight:600; color:var(--secondary);">ကျသင့်မည့် ပို့ဆောင်ခ:</span>
+          <span id="f-fee-display" style="font-size:18px; font-weight:800; color:var(--primary);">3,000 Ks</span>
+        </div>
+
+        <button class="btn-full" onclick="addOrder()">အော်ဒါ အတည်ပြုမည်</button>
+      </div>
+    </div>
+
+    <!-- 4. Riders -->
+    <div id="sec-riders" class="section">
+      <div class="sec-title"><span>ပို့ဆောင်ရေး ဝန်ထမ်းများ (Riders)</span></div>
+      <div id="riders-list"></div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="switchTab('home')">
+      <span class="nav-icon">🏠</span><span>ပင်မ</span>
+    </button>
+    <button class="nav-item" id="nav-orders" onclick="switchTab('orders')">
+      <span class="nav-icon">📋</span><span>အော်ဒါများ</span>
+    </button>
+    <button class="nav-item" id="nav-create" onclick="switchTab('create')">
+      <span class="nav-icon">➕</span><span>အသစ်တင်ရန်</span>
+    </button>
+    <button class="nav-item" id="nav-riders" onclick="switchTab('riders')">
+      <span class="nav-icon">🛵</span><span>Riders</span>
+    </button>
+  </div>
+
+  <!-- Tracking Detail Modal -->
+  <div class="modal" id="trackModal" onclick="closeModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 id="m-id" style="font-size:17px;">Tracking Details</h3>
+        <button onclick="document.getElementById('trackModal').classList.remove('open')" style="border:none; background:#E2E8F0; padding:5px 10px; border-radius:8px; font-weight:bold;">✕</button>
+      </div>
+      <div id="m-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const defaultOrders = [
+    { id: "SE-1001", sender: "ကိုအောင်ကျော် (09-79123456)", receiver: "မသီတာ (09-42987654)", from: "ဗဟန်း", to: "လှည်းတန်း", type: "Parcel / Box", weight: 2, fee: 3500, rider: "ကိုမင်းသူ", status: "In Transit", time: "10:30 AM" },
+    { id: "SE-1002", sender: "Golden Shop (09-5123456)", receiver: "ဦးဝင်းမြင့် (09-25456789)", from: "တာမွေ", to: "မြောက်ဒဂုံ", type: "Electronics", weight: 3.5, fee: 4500, rider: "ကိုဇော်လင်း", status: "Pending", time: "11:15 AM" },
+    { id: "SE-1003", sender: "မေမြတ်နိုး (09-97112233)", receiver: "ကိုစိုင်း (09-78445566)", from: "စမ်းချောင်း", to: "သင်္ဃန်းကျွန်း", type: "Documents", weight: 0.5, fee: 2500, rider: "ကိုမင်းသူ", status: "Delivered", time: "09:00 AM" }
+  ];
+
+  const defaultRiders = [
+    { name: "ကိုမင်းသူ", phone: "09-79001122", bike: "YGN-12W/4521", status: "Available" },
+    { name: "ကိုဇော်လင်း", phone: "09-42003344", bike: "YGN-18W/8890", status: "Busy" },
+    { name: "ကိုထက်အောင်", phone: "09-96005566", bike: "YGN-21W/3312", status: "Available" }
+  ];
+
+  let orders = JSON.parse(localStorage.getItem('se_orders')) || defaultOrders;
+  let riders = JSON.parse(localStorage.getItem('se_riders')) || defaultRiders;
+
+  function saveState() {
+    localStorage.setItem('se_orders', JSON.stringify(orders));
+    localStorage.setItem('se_riders', JSON.stringify(riders));
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('sec-' + tab).classList.add('active');
+    document.getElementById('nav-' + tab).classList.add('active');
+    renderAll();
+  }
+
+  function calcFee() {
+    const w = parseFloat(document.getElementById('f-weight').value) || 1;
+    const fee = 2500 + Math.ceil(w) * 500;
+    document.getElementById('f-fee-display').innerText = fee.toLocaleString() + " Ks";
+    return fee;
+  }
+
+  function addOrder() {
+    const sender = document.getElementById('f-sender').value.trim();
+    const receiver = document.getElementById('f-receiver').value.trim();
+    const from = document.getElementById('f-from').value.trim();
+    const to = document.getElementById('f-to').value.trim();
+    if (!sender || !receiver || !from || !to) {
+      alert("ကျေးဇူးပြု၍ အချက်အလက်များ ပြည့်စုံစွာ ဖြည့်သွင်းပါ။");
+      return;
+    }
+    const newOrder = {
+      id: "SE-" + (1001 + orders.length),
+      sender, receiver, from, to,
+      type: document.getElementById('f-type').value,
+      weight: parseFloat(document.getElementById('f-weight').value) || 1,
+      fee: calcFee(),
+      rider: document.getElementById('f-rider').value,
+      status: "Pending",
+      time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+    };
+    orders.unshift(newOrder);
+    saveState();
+    document.getElementById('f-sender').value = "";
+    document.getElementById('f-receiver').value = "";
+    document.getElementById('f-from').value = "";
+    document.getElementById('f-to').value = "";
+    alert("အော်ဒါအသစ် (" + newOrder.id + ") အောင်မြင်စွာ ထည့်သွင်းပြီးပါပြီ!");
+    switchTab('orders');
+  }
+
+  function advanceStatus(id) {
+    const o = orders.find(x => x.id === id);
+    if (!o) return;
+    if (o.status === "Pending") o.status = "In Transit";
+    else if (o.status === "In Transit") o.status = "Delivered";
+    saveState();
+    renderAll();
+  }
+
+  function toggleRiderStatus(idx) {
+    const states = ["Available", "Busy", "Offline"];
+    const next = states[(states.indexOf(riders[idx].status) + 1) % states.length];
+    riders[idx].status = next;
+    saveState();
+    renderAll();
+  }
+
+  function openTrackModal(id) {
+    const o = orders.find(x => x.id === id);
+    if (!o) return;
+    document.getElementById('m-id').innerText = "📦 " + o.id + " (" + o.status + ")";
+    const s1 = true;
+    const s2 = o.status === "In Transit" || o.status === "Delivered";
+    const s3 = o.status === "Delivered";
+    document.getElementById('m-body').innerHTML = `
+      <div style="background:#F8FAFC; padding:12px; border-radius:12px; margin-bottom:14px; font-size:13px;">
+        <p><b>ပေးပို့သူ:</b> ${o.sender} (${o.from})</p>
+        <p style="margin-top:4px;"><b>လက်ခံသူ:</b> ${o.receiver} (${o.to})</p>
+        <p style="margin-top:4px;"><b>ပစ္စည်း:</b> ${o.type} (${o.weight} kg) — <b>${o.fee.toLocaleString()} Ks</b></p>
+        <p style="margin-top:4px;"><b>Rider:</b> ${o.rider}</p>
+      </div>
+      <div class="step-item"><div class="step-dot done"></div><div><b>အော်ဒါလက်ခံရရှိပြီး (Order Placed)</b><div style="font-size:11px;color:var(--muted)">${o.time}</div></div></div>
+      <div class="step-item"><div class="step-dot ${s2?'done':''}"></div><div><b>ပစ္စည်းကောက်ယူပြီး လမ်းခရီးတွင် ပို့ဆောင်နေဆဲ (In Transit)</b><div style="font-size:11px;color:var(--muted)">Rider: ${o.rider}</div></div></div>
+      <div class="step-item"><div class="step-dot ${s3?'done':''}"></div><div><b>လက်ခံသူထံ အောင်မြင်စွာ ပို့ဆောင်ပြီး (Delivered)</b></div></div>
+    `;
+    document.getElementById('trackModal').classList.add('open');
+  }
+
+  function quickTrack() {
+    const q = document.getElementById('trackInput').value.trim().toUpperCase();
+    if (!q) return;
+    const found = orders.find(x => x.id.toUpperCase().includes(q) || x.receiver.toUpperCase().includes(q));
+    if (found) openTrackModal(found.id);
+    else alert("Tracking ID ရှာမတွေ့ပါ။ ဥပမာ- SE-1001 ဟု ရိုက်ထည့်ပါ။");
+  }
+
+  function closeModal(e) {
+    if (e.target.id === 'trackModal') document.getElementById('trackModal').classList.remove('open');
+  }
+
+  function exportData() {
+    let csv = "Tracking ID,Sender,Receiver,From,To,Type,Weight,Fee,Rider,Status\n";
+    orders.forEach(o => {
+      csv += `${o.id},"${o.sender}","${o.receiver}","${o.from}","${o.to}","${o.type}",${o.weight},${o.fee},"${o.rider}",${o.status}\n`;
+    });
+    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = "SwiftExpress_Orders.csv";
+    a.click();
+  }
+
+  function orderCardHTML(o) {
+    const badgeCls = o.status === "Pending" ? "b-pending" : (o.status === "In Transit" ? "b-transit" : "b-delivered");
+    const nextBtn = o.status === "Pending" ? `<button class="btn-sm orange" onclick="advanceStatus('${o.id}')">ပို့ဆောင်မည် ➔</button>`
+                  : (o.status === "In Transit" ? `<button class="btn-sm" style="background:var(--success)" onclick="advanceStatus('${o.id}')">ပို့ပြီးကြောင်း အတည်ပြု ✓</button>` : ``);
+    return `
+      <div class="order-card">
+        <div class="oc-top">
+          <span class="track-id" onclick="openTrackModal('${o.id}')" style="cursor:pointer;">${o.id} 🔍</span>
+          <span class="badge ${badgeCls}">${o.status}</span>
+        </div>
+        <div class="route">
+          <div class="route-pt"><div class="pt-label">မှ (Pickup)</div><div class="pt-text">${o.from} — ${o.sender}</div></div>
+          <div class="route-pt dest"><div class="pt-label">သို့ (Drop-off)</div><div class="pt-text">${o.to} — ${o.receiver}</div></div>
+        </div>
+        <div class="oc-meta">
+          <span>🛵 ${o.rider} • <b>${o.fee.toLocaleString()} Ks</b></span>
+          ${nextBtn}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAll() {
+    document.getElementById('st-total').innerText = orders.length;
+    document.getElementById('st-transit').innerText = orders.filter(x => x.status === "In Transit").length;
+    document.getElementById('st-done').innerText = orders.filter(x => x.status === "Delivered").length;
+    const rev = orders.reduce((s, x) => s + x.fee, 0);
+    document.getElementById('st-rev').innerText = rev.toLocaleString() + " Ks";
+
+    document.getElementById('recent-list').innerHTML = orders.slice(0, 3).map(orderCardHTML).join('');
+
+    const filter = document.getElementById('filterStatus').value;
+    const filtered = filter === "ALL" ? orders : orders.filter(x => x.status === filter);
+    document.getElementById('all-orders-list').innerHTML = filtered.map(orderCardHTML).join('');
+
+    document.getElementById('f-rider').innerHTML = riders.map(r => `<option value="${r.name}">${r.name} (${r.status})</option>`).join('');
+
+    document.getElementById('riders-list').innerHTML = riders.map((r, i) => `
+      <div class="rider-card">
+        <div class="rider-info">
+          <h4>🛵 ${r.name}</h4>
+          <p>${r.phone} • ${r.bike}</p>
+        </div>
+        <button class="btn-sm" style="background:${r.status==='Available'?'var(--success)':(r.status==='Busy'?'var(--warning)':'var(--muted)')}" onclick="toggleRiderStatus(${i})">${r.status}</button>
+      </div>
+    `).join('');
+  }
+
+  renderAll();
+</script>
+
+<script>
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+  function installApp() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+    } else {
+      alert("ဖုန်း (သို့မဟုတ်) Browser တွင် App အဖြစ် ထည့်သွင်းရန်:\n• Chrome / Edge (Menu ⋮ / ...) မှ 'Install app' သို့မဟုတ် 'Add to Home screen' ကို နှိပ်ပါ။\n• Safari (Share ↑) မှ 'Add to Home Screen' ကို နှိပ်ပါ။");
+    }
+  }
+</script>
+</body>
+</html>
